@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAXR MADAD KONSALT - Buxgalteriya Simulyatori</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dark: '#0f172a',
+                            primary: '#1e3a8a',
+                            gold: '#f59e0b',
+                            light: '#f8fafc'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-brand-light min-h-screen text-slate-800 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONS (Lucide alternatives via SVG) ---
+        const IconBook = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>;
+        const IconCheck = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+        const IconX = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+        const IconAward = () => <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>;
+        const IconArrowRight = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>;
+
+        // --- SAVOLLAR BAZASI (Qat'iy shartlar asosida) ---
+        // Har bir variant max 5 ta so'z. Uzunliklari o'zaro deyarli teng.
+        const quizData = {
+            "Kassa Operatsiyalari": [
+                // Nazariya (4 ta)
+                { q: "Kassir tushumdan qarzlarni darhol tarqatib yubordi. Nima noto'g'ri?", opts: [{t: "Kunlik tushum bankka topshirilmagan", c: true}, {t: "Naqd pul qoldig'i yashirilgan", c: false}, {t: "Kassa daftariga xato yozilgan", c: false}, {t: "Inkassatsiya xizmati bekor qilingan", c: false}] },
+                { q: "Limitdan oshgan yirik pul kassada yashirin qoldi. Qanday tuzatsak bo'ladi?", opts: [{t: "Bank hisobraqamiga darhol topshirish", c: true}, {t: "Kassa kitobiga soxta yozish", c: false}, {t: "Rahbar buyrug'i bilan tasdiqlash", c: false}, {t: "Boshqa xodimlarga qarzga berish", c: false}] },
+                { q: "Tekshiruvda orderlar imzosiz, muhrsiz, isboti yo'q chiqdi. Nima yetishmayapti?", opts: [{t: "Bosh buxgalterning rasmiy qonuniy imzosi", c: true}, {t: "Bank ko'chirmasining asl elektron nusxasi", c: false}, {t: "Soliq inspeksiyasining ruxsatnoma xati", c: false}, {t: "Ta'sischilar yig'ilishining yozma bayonnomasi", c: false}] },
+                { q: "Kamomad aniqlandi, lekin xodim aybini tan olmadi. Quyidagi fikrlarning qaysi biri toʻgʻri emas?", opts: [{t: "Zarar sof foydadan yopilishi shart", c: true}, {t: "Moddiy javobgarlik shartnomasi ko'riladi", c: false}, {t: "Inventarizatsiya dalolatnomasi qayta tekshiriladi", c: false}, {t: "Aybdor sud orqali javobgarlikka tortiladi", c: false}] },
+                // O'tkazmalar (3 ta)
+                { q: "Mijozdan tovar uchun naqd pul kelib tushdi. O'tkazma qanday?", opts: [{t: "Debet 5010 va Kredit 4010", c: true}, {t: "Debet 4010 va Kredit 5010", c: false}, {t: "Debet 5110 va Kredit 9020", c: false}, {t: "Debet 5010 va Kredit 9020", c: false}] },
+                { q: "Inkassatorga kassa tushumi naqd topshirildi. To'g'ri o'tkazma qaysi?", opts: [{t: "Debet 5710 va Kredit 5010", c: true}, {t: "Debet 5110 va Kredit 5010", c: false}, {t: "Debet 5010 va Kredit 5710", c: false}, {t: "Debet 5110 va Kredit 5710", c: false}] },
+                { q: "Kassadagi haqiqiy kamomad aniqlandi. Dastlabki o'tkazma qanday yoziladi?", opts: [{t: "Debet 5910 va Kredit 5010", c: true}, {t: "Debet 9430 va Kredit 5010", c: false}, {t: "Debet 4730 va Kredit 5010", c: false}, {t: "Debet 5010 va Kredit 5910", c: false}] },
+                // Hisob-kitob (3 ta)
+                { q: "Kassa limiti kuniga besh million. Qoldiq yetti million. Qancha topshiriladi?", opts: [{t: "Ikki million so'm topshirilishi shart", c: true}, {t: "Besh million so'm topshirilishi shart", c: false}, {t: "Yetti million so'm topshirilishi shart", c: false}, {t: "Hech qancha pul topshirilishi shartmas", c: false}] },
+                { q: "Tushum qirq million, limit o'ttiz million, xarajat o'n million. Qoldiq?", opts: [{t: "O'ttiz million so'mni tashkil etadi", c: true}, {t: "Qirq million so'mni tashkil etadi", c: false}, {t: "Yigirma million so'mni tashkil etadi", c: false}, {t: "O'n million so'mni tashkil etadi", c: false}] },
+                { q: "BHM uch yuz qirq ming. Jarima o'n baravar. Summa qancha?", opts: [{t: "Uch million to'rt yuz ming", c: true}, {t: "Uch million uch yuz ming", c: false}, {t: "Uch million besh yuz ming", c: false}, {t: "To'rt million to'rt yuz ming", c: false}] }
+            ],
+            "Bank Hisobraqami": [
+                // Nazariya (4 ta)
+                { q: "Soliq to'lovi oxirgi kunda bankka jo'natilmadi. Nima noto'g'ri?", opts: [{t: "To'lov muddati qat'iy qo'pol buzulgan", c: true}, {t: "Bank xizmati tariflari noto'g'ri yozilgan", c: false}, {t: "Elektron imzo muddati tugab qolgan", c: false}, {t: "Hisobraqam qoldig'i sun'iy yashirib qo'yilgan", c: false}] },
+                { q: "Boshqa korxona puli adashib sizga tushdi. Qanday tuzatsak bo'ladi?", opts: [{t: "Tegishli xat bilan qaytarish orqali", c: true}, {t: "Sof foyda tarkibiga qo'shish orqali", c: false}, {t: "Boshqa debitor qarzga yopish orqali", c: false}, {t: "Bank komissiyasi sifatida ushlash orqali", c: false}] },
+                { q: "Kartoteka 2 ochilgan, lekin rahbar oylikni so'radi. Nima yetishmayapti?", opts: [{t: "To'lov navbatiga qat'iy rioya qilish", c: true}, {t: "Kassa limitini qayta tasdiqlab chiqish", c: false}, {t: "Soliq inspeksiyasi yozma ruxsatnoma xati", c: false}, {t: "Yangi asosiy bank hisobraqami ochish", c: false}] },
+                { q: "Ko'chirmada bank komissiyasi ortiqcha yechilgan. Quyidagi qaysi fikr toʻgʻri emas?", opts: [{t: "Xatoni endi umuman tuzatib bo'lmaydi", c: true}, {t: "Ikki ish kunida e'tiroz yoziladi", c: false}, {t: "Summa darhol bankdan talab qilinadi", c: false}, {t: "Buxgalteriya provodkasi tuzatish orqali yoziladi", c: false}] },
+                // O'tkazmalar (3 ta)
+                { q: "Bank xizmati uchun komissiya yechib olindi. To'g'ri o'tkazma qaysi?", opts: [{t: "Debet 9430 va Kredit 5110", c: true}, {t: "Debet 5110 va Kredit 9430", c: false}, {t: "Debet 2010 va Kredit 5110", c: false}, {t: "Debet 5110 va Kredit 2010", c: false}] },
+                { q: "Xaridor oldindan avans puli ko'chirdi. Dastlabki o'tkazma qanday yoziladi?", opts: [{t: "Debet 5110 va Kredit 6310", c: true}, {t: "Debet 5110 va Kredit 4010", c: false}, {t: "Debet 6310 va Kredit 5110", c: false}, {t: "Debet 4010 va Kredit 5110", c: false}] },
+                { q: "Muddati o'tgan byudjet qarzi bankdan yechildi. O'tkazma qanday?", opts: [{t: "Debet 6410 va Kredit 5110", c: true}, {t: "Debet 5110 va Kredit 6410", c: false}, {t: "Debet 6010 va Kredit 5110", c: false}, {t: "Debet 5110 va Kredit 6010", c: false}] },
+                // Hisob-kitob (3 ta)
+                { q: "Hisobda o'n million, soliq yetti million, maosh yetti. Soliqqa qancha?", opts: [{t: "Besh million so'm mutanosib yechiladi", c: true}, {t: "Yetti million so'm to'liq yechiladi", c: false}, {t: "Uch million so'm faqat yechiladi", c: false}, {t: "Hech qancha summa yechilmay kutiladi", c: false}] },
+                { q: "Tushum yuz million. Shoshilinch ehtiyoj limiti besh foiz. Qancha?", opts: [{t: "Besh million so'm shoshilinch summa", c: true}, {t: "Yetti million so'm shoshilinch summa", c: false}, {t: "O'n million so'm shoshilinch summa", c: false}, {t: "Uch million so'm shoshilinch summa", c: false}] },
+                { q: "Ellik million qarzdorlik bo'yicha hisob xatlandi. Yangi hisob ochish qancha?", opts: [{t: "Qonunan yangi hisob ochish mumkinmas", c: true}, {t: "Faqatgina oylik maosh uchun ruxsat", c: false}, {t: "Ikkilamchi hisob bemalol ochilaveradi", c: false}, {t: "Soliq ruxsati bilan ochish mumkin", c: false}] }
+            ],
+            "Asosiy Vositalar": [
+                // Nazariya (4 ta)
+                { q: "Ishlatilayotgan yirik uskunaga umuman eskirish hisoblanmagan. Nima noto'g'ri?", opts: [{t: "Korxona xarajatlari sun'iy kamaytirib ko'rsatilgan", c: true}, {t: "Asosiy vosita qiymati arzonlashib ketgan", c: false}, {t: "Qayta baholash fondi yashirin saqlangan", c: false}, {t: "Investitsiya chegirmasi noqonuniy o'zlashtirilib olingan", c: false}] },
+                { q: "Dastgoh ehtiyot qismlarga ajratildi, lekin dalolatnoma yo'q. Nima yetishmayapti?", opts: [{t: "Rasmiy tasdiqlangan tugatish dalolatnomasi xujjati", c: true}, {t: "Amortizatsiyani qayta tiklash rasmiy hujjati", c: false}, {t: "Tashkilot rahbarining ixtiyoriy buyrug'i hujjati", c: false}, {t: "Yangi ehtiyot qismlarni sotish shartnomasi", c: false}] },
+                { q: "Bino kapital ta'mirlandi, lekin qiymatiga qo'shib yuborildi. Qanday tuzatsak bo'ladi?", opts: [{t: "Davr xarajatlari tarkibiga qayta o'tkazish", c: true}, {t: "Amortizatsiya foizini darhol oshirib yozish", c: false}, {t: "Boshqa operatsion daromadga to'g'ridan-to'g'ri yozish", c: false}, {t: "Ustav fondi miqdorini kamaytirib ko'rsatish", c: false}] },
+                { q: "Tekinga kelgan kompyuter bozor narxidan past baholandi. Quyidagi qaysi fikr toʻgʻri emas?", opts: [{t: "Soliq bazasi qonuniy va to'g'ri", c: true}, {t: "Foyda solig'i bazasi qasddan kamaytirilgan", c: false}, {t: "Haqqoniy bozor qiymati qonunan buzilgan", c: false}, {t: "Boshqa daromadlar summasi kam ko'rsatilgan", c: false}] },
+                // O'tkazmalar (3 ta)
+                { q: "Uskuna o'rnatish uchun sotib olindi. Dastlabki o'tkazma qanday yoziladi?", opts: [{t: "Debet 0820 va Kredit 6010", c: true}, {t: "Debet 0130 va Kredit 6010", c: false}, {t: "Debet 1010 va Kredit 6010", c: false}, {t: "Debet 0710 va Kredit 6010", c: false}] },
+                { q: "Inventarizatsiyada ortiqcha bino aniqlandi. To'g'ri buxgalteriya o'tkazmasi qaysi?", opts: [{t: "Debet 0120 va Kredit 9390", c: true}, {t: "Debet 0120 va Kredit 8510", c: false}, {t: "Debet 9390 va Kredit 0120", c: false}, {t: "Debet 8510 va Kredit 0120", c: false}] },
+                { q: "To'liq eskirgan avtomobil balansdan chiqarildi. To'g'ri o'tkazma qanday?", opts: [{t: "Debet 0260 va Kredit 0160", c: true}, {t: "Debet 9210 va Kredit 0160", c: false}, {t: "Debet 0160 va Kredit 0260", c: false}, {t: "Debet 9430 va Kredit 0160", c: false}] },
+                // Hisob-kitob (3 ta)
+                { q: "Uskuna narxi ellik million, xizmat muddati besh yil. Yillik eskirish?", opts: [{t: "O'n million so'mni tashkil etadi", c: true}, {t: "Besh million so'mni tashkil etadi", c: false}, {t: "Yigirma million so'mni tashkil etadi", c: false}, {t: "O'n besh million so'mni tashkil", c: false}] },
+                { q: "Sotish o'n besh million, qoldiq qiymat o'n million. Moliyaviy natija?", opts: [{t: "Besh million so'm sof foyda", c: true}, {t: "O'n million so'm sof zarar", c: false}, {t: "Besh million so'm sof zarar", c: false}, {t: "O'n besh million sof foyda", c: false}] },
+                { q: "Narxi yuz o'n ikki million (QQS o'n ikki foiz). Boshlang'ich qiymat?", opts: [{t: "Yuz million so'm etib belgilanadi", c: true}, {t: "Yuz o'n ikki million o'zgarishsiz", c: false}, {t: "To'qson million so'm etib belgilanadi", c: false}, {t: "Sakson sakkiz million so'm bo'ladi", c: false}] }
+            ],
+            "Nomoddiy Aktivlar": [
+                // Nazariya (4 ta)
+                { q: "Dastur sotib olindi, lekin litsenziya umuman mavjud emas. Nima noto'g'ri?", opts: [{t: "Nomoddiy aktiv tan olinishi mutlaqo xato", c: true}, {t: "Amortizatsiya foizi juda tez hisoblangan", c: false}, {t: "Qayta baholash muddati o'tib ketgani", c: false}, {t: "Inventar ob'yekt raqami berilmay qolgani", c: false}] },
+                { q: "Aktiv faqat besh oy ishlashi aniq bo'ldi. Nima yetishmayapti?", opts: [{t: "O'n ikki oylik muddat mezoniga", c: true}, {t: "Boshlang'ich qiymatning minimal belgilangan mezoniga", c: false}, {t: "Kutilayotgan iqtisodiy sof foyda mezoniga", c: false}, {t: "Davlat ro'yxatidan rasmiy o'tish mezoniga", c: false}] },
+                { q: "Foydalanish muddati noma'lum dasturga eskirish hisoblanmadi. Qanday tuzatsak bo'ladi?", opts: [{t: "Besh yillik me'yor orqali hisoblash", c: true}, {t: "O'n yillik me'yor orqali hisoblash", c: false}, {t: "Uch yillik me'yor orqali hisoblash", c: false}, {t: "Bir yillik me'yor orqali hisoblash", c: false}] },
+                { q: "Korxona xodimining tajribasi balansda aktiv qilib ko'rsatildi. Quyidagi qaysi fikr toʻgʻri emas?", opts: [{t: "Ushbu yondashuv to'liq qonuniy va to'g'ri", c: true}, {t: "Xodim aktiv deb umuman tan olinmaydi", c: false}, {t: "Xodim korxonadan mustaqil ajrala olmaydi", c: false}, {t: "Bu holat buxgalteriya qoidalariga ziddir", c: false}] },
+                // O'tkazmalar (3 ta)
+                { q: "Dasturiy mahsulot yaratish xarajatlari yig'ilmoqda. Dastlabki o'tkazma qanday yoziladi?", opts: [{t: "Debet 0890 va Kredit 6710", c: true}, {t: "Debet 0430 va Kredit 6710", c: false}, {t: "Debet 9430 va Kredit 6710", c: false}, {t: "Debet 2010 va Kredit 6710", c: false}] },
+                { q: "Patent bo'yicha yillik eskirish hisoblandi. To'g'ri o'tkazma qaysi?", opts: [{t: "Debet 9410 va Kredit 0520", c: true}, {t: "Debet 0420 va Kredit 0520", c: false}, {t: "Debet 0520 va Kredit 9410", c: false}, {t: "Debet 9410 va Kredit 0420", c: false}] },
+                { q: "Gudvill xarid qilindi. Uni hisobga olish o'tkazmasi qanday yoziladi?", opts: [{t: "Debet 0480 va Kredit 6990", c: true}, {t: "Debet 0830 va Kredit 6990", c: false}, {t: "Debet 0430 va Kredit 6010", c: false}, {t: "Debet 9430 va Kredit 6990", c: false}] },
+                // Hisob-kitob (3 ta)
+                { q: "Narx yetmish million, ro'yxat to'lovi uch million. Boshlang'ich qiymati?", opts: [{t: "Yetmish uch million so'm bo'ladi", c: true}, {t: "Yetmish million so'm o'zgarishsiz qoladi", c: false}, {t: "Oltmish yetti million so'm bo'ladi", c: false}, {t: "Sakson million so'm etib belgilanadi", c: false}] },
+                { q: "Aktiv narxi oltmish million, muddat besh yil. Oylik eskirish?", opts: [{t: "Bir million so'mni tashkil etadi", c: true}, {t: "O'n ikki million so'mni tashkil", c: false}, {t: "Ikki million so'mni tashkil etadi", c: false}, {t: "Besh million so'mni tashkil etadi", c: false}] },
+                { q: "Qoldiq qiymat yigirma, sotish narxi o'ttiz. Moliyaviy yakuniy natija?", opts: [{t: "O'n million so'm sof foyda", c: true}, {t: "Yigirma million so'm sof foyda", c: false}, {t: "O'n million so'm sof zarar", c: false}, {t: "O'ttiz million so'm sof foyda", c: false}] }
+            ],
+            "Xizmat Safari": [
+                // Nazariya (4 ta)
+                { q: "Safar xarajatlari buyruqsiz va tasdiqlanmagan avans hisobotisiz to'landi. Nima noto'g'ri?", opts: [{t: "Hujjatlarsiz xarajat qoplash qonunan xatodir", c: true}, {t: "Faqat yo'l puli to'lanishi lozim edi", c: false}, {t: "Sutkalik miqdor oshirib hisoblab yuborilgan", c: false}, {t: "Xodim maoshi asossiz qirqib qolingan", c: false}] },
+                { q: "Mehmonxona cheki yo'qolgan, lekin sutkalik me'yor to'liq to'lanmadi. Nima yetishmayapti?", opts: [{t: "Yigirma foizlik kompensatsiya qonuniy to'lovi", c: true}, {t: "Yuz foizlik kompensatsiya qonuniy to'lovi", c: false}, {t: "Ellik foizlik kompensatsiya qonuniy to'lovi", c: false}, {t: "O'ttiz foizlik kompensatsiya qonuniy to'lovi", c: false}] },
+                { q: "Xodim safarda shifoxonaga tushdi, safar kuni asossiz qisqartirildi. Qanday tuzatsak bo'ladi?", opts: [{t: "Kasalik varaqasi asosida pulini to'lash", c: true}, {t: "Buyruqni butunlay orqaga qaytarib bekor", c: false}, {t: "Mehmonxona pulini xodimdan ushlab qolish", c: false}, {t: "Sutkalik pulni butunlay to'xtatib qo'yish", c: false}] },
+                { q: "Dam olish kunidagi safarga faqat bir hissa haq to'landi. Quyidagi qaysi fikr toʻgʻri emas?", opts: [{t: "To'lov amaldagi mehnat qonuniga mos", c: true}, {t: "Ikki hissa to'lash qat'iy talab", c: false}, {t: "Xodim huquqlari qo'pol ravishda buzulgan", c: false}, {t: "Mehnat kodeksi normalari to'liq buzilgan", c: false}] },
+                // O'tkazmalar (3 ta)
+                { q: "Xodimga xizmat safari uchun korporativ kartaga pul tushirildi. O'tkazma?", opts: [{t: "Debet 5530 va Kredit 5110", c: true}, {t: "Debet 4220 va Kredit 5110", c: false}, {t: "Debet 5110 va Kredit 5530", c: false}, {t: "Debet 4220 va Kredit 5530", c: false}] },
+                { q: "Xodim kartadagi pulni ishlatib, hisobot topshirdi. O'tkazma qanday?", opts: [{t: "Debet 9410 va Kredit 4220", c: true}, {t: "Debet 4220 va Kredit 5530", c: false}, {t: "Debet 9410 va Kredit 5530", c: false}, {t: "Debet 4220 va Kredit 9410", c: false}] },
+                { q: "Ortib qolgan hisobdor summa xodimdan kassaga qaytarildi. To'g'ri o'tkazma?", opts: [{t: "Debet 5010 va Kredit 4220", c: true}, {t: "Debet 4220 va Kredit 5010", c: false}, {t: "Debet 5110 va Kredit 4220", c: false}, {t: "Debet 4220 va Kredit 5110", c: false}] },
+                // Hisob-kitob (3 ta)
+                { q: "Sutkalik me'yor yuz ming. Besh kunlik safar uchun qancha?", opts: [{t: "Besh yuz ming so'm bo'ladi", c: true}, {t: "To'rt yuz ming so'm bo'ladi", c: false}, {t: "Olti yuz ming so'm bo'ladi", c: false}, {t: "Yetti yuz ming so'm bo'ladi", c: false}] },
+                { q: "Mehmonxona cheki yo'q. BHM uch yuz qirq ming. Bir kunlik to'lov?", opts: [{t: "Oltmish sakkiz ming so'm to'lanadi", c: true}, {t: "O'ttiz to'rt ming so'm to'lanadi", c: false}, {t: "Yuz yetmish ming so'm to'lanadi", c: false}, {t: "Sakson besh ming so'm to'lanadi", c: false}] },
+                { q: "Chet elda tekin ovqat berildi. Ellik dollarlik me'yor qancha bo'ladi?", opts: [{t: "O'n besh dollar etib to'lanadi", c: true}, {t: "O'ttiz besh dollar etib to'lanadi", c: false}, {t: "Ellik dollar to'liq hajmda to'lanadi", c: false}, {t: "Yigirma besh dollar etib to'lanadi", c: false}] }
+            ]
+        };
+
+        // Shuffle logic for answers
+        function shuffleOptions(opts) {
+            const array = [...opts];
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        const App = () => {
+            const [screen, setScreen] = useState('home'); // home, quiz, result
+            const [selectedTopic, setSelectedTopic] = useState('');
+            const [questions, setQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [selectedOpt, setSelectedOpt] = useState(null);
+            const [isAnswered, setIsAnswered] = useState(false);
+
+            const startQuiz = (topic) => {
+                setSelectedTopic(topic);
+                // Format and shuffle
+                const qs = quizData[topic].map(q => ({
+                    question: q.q,
+                    options: shuffleOptions(q.opts)
+                }));
+                setQuestions(qs);
+                setCurrentIndex(0);
+                setScore(0);
+                setScreen('quiz');
+                setSelectedOpt(null);
+                setIsAnswered(false);
+            };
+
+            const handleAnswer = (optIndex) => {
+                if (isAnswered) return;
+                setSelectedOpt(optIndex);
+                setIsAnswered(true);
+                if (questions[currentIndex].options[optIndex].c) {
+                    setScore(prev => prev + 1);
+                }
+            };
+
+            const nextQuestion = () => {
+                if (currentIndex + 1 < questions.length) {
+                    setCurrentIndex(prev => prev + 1);
+                    setSelectedOpt(null);
+                    setIsAnswered(false);
+                } else {
+                    setScreen('result');
+                }
+            };
+
+            const resetApp = () => {
+                setScreen('home');
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen py-10 px-4">
+                    {/* Header Branding */}
+                    <div className="text-center mb-10 w-full max-w-2xl">
+                        <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-brand-primary text-brand-gold shadow-lg mb-4">
+                            <IconBook />
+                        </div>
+                        <h1 className="text-4xl md:text-5xl font-extrabold text-brand-dark tracking-tight">FAXR MADAD <span className="text-brand-primary">KONSALT</span></h1>
+                        <p className="mt-3 text-lg text-slate-500 font-medium">Buxgalteriya Amaliy Simulyatori</p>
+                    </div>
+
+                    {/* SCREEN: HOME */}
+                    {screen === 'home' && (
+                        <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+                            <div className="bg-brand-primary p-6 text-white text-center">
+                                <h2 className="text-2xl font-bold">Mavzuni tanlang</h2>
+                                <p className="text-blue-200 mt-1">Sizni 50 ta maxsus amaliy topshiriq kutmoqda</p>
+                            </div>
+                            <div className="p-6 grid gap-4">
+                                {Object.keys(quizData).map((topic, idx) => (
+                                    <button 
+                                        key={idx}
+                                        onClick={() => startQuiz(topic)}
+                                        className="flex items-center justify-between p-5 rounded-2xl border-2 border-slate-100 hover:border-brand-primary hover:bg-blue-50 transition-all duration-300 group text-left"
+                                    >
+                                        <span className="text-xl font-bold text-slate-700 group-hover:text-brand-primary transition-colors">{topic}</span>
+                                        <span className="text-slate-300 group-hover:text-brand-gold transition-colors"><IconArrowRight /></span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* SCREEN: QUIZ */}
+                    {screen === 'quiz' && questions.length > 0 && (
+                        <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col">
+                            {/* Quiz Header */}
+                            <div className="bg-brand-primary p-6 text-white flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+                                <h2 className="text-xl font-bold">{selectedTopic}</h2>
+                                <div className="bg-blue-900 bg-opacity-40 px-4 py-1.5 rounded-full text-sm font-semibold tracking-wider flex items-center gap-2 border border-blue-700">
+                                    <span className="text-brand-gold">Savol:</span> {currentIndex + 1} / {questions.length}
+                                </div>
+                            </div>
+
+                            {/* Progress Bar */}
+                            <div className="w-full bg-slate-100 h-2">
+                                <div 
+                                    className="bg-brand-gold h-2 transition-all duration-500 rounded-r-full" 
+                                    style={{ width: `${((currentIndex) / questions.length) * 100}%` }}
+                                ></div>
+                            </div>
+
+                            {/* Question Body */}
+                            <div className="p-8 flex-grow">
+                                <h3 className="text-2xl font-bold text-slate-800 mb-8 leading-snug">
+                                    {questions[currentIndex].question}
+                                </h3>
+
+                                <div className="grid gap-4">
+                                    {questions[currentIndex].options.map((opt, idx) => {
+                                        let btnClasses = "w-full text-left p-5 rounded-2xl border-2 font-bold transition-all duration-300 flex justify-between items-center gap-4 ";
+                                        
+                                        if (!isAnswered) {
+                                            btnClasses += "border-slate-200 hover:border-brand-primary hover:bg-slate-50 text-slate-600 hover:text-brand-primary cursor-pointer hover:shadow-md";
+                                        } else {
+                                            btnClasses += "cursor-default ";
+                                            if (opt.c) {
+                                                btnClasses += "border-green-500 bg-green-50 text-green-700 shadow-sm";
+                                            } else if (idx === selectedOpt) {
+                                                btnClasses += "border-red-500 bg-red-50 text-red-700";
+                                            } else {
+                                                btnClasses += "border-slate-100 bg-white text-slate-400 opacity-60";
+                                            }
+                                        }
+
+                                        return (
+                                            <button
+                                                key={idx}
+                                                onClick={() => handleAnswer(idx)}
+                                                disabled={isAnswered}
+                                                className={btnClasses}
+                                            >
+                                                <span className="text-lg leading-tight">{opt.t}</span>
+                                                {isAnswered && opt.c && <span className="text-green-500 bg-white rounded-full p-1 shadow-sm"><IconCheck /></span>}
+                                                {isAnswered && idx === selectedOpt && !opt.c && <span className="text-red-500 bg-white rounded-full p-1 shadow-sm"><IconX /></span>}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* Footer Action */}
+                            <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
+                                <button
+                                    onClick={nextQuestion}
+                                    disabled={!isAnswered}
+                                    className={`flex items-center gap-3 font-bold py-4 px-8 rounded-2xl transition-all duration-300 ${
+                                        isAnswered 
+                                            ? 'bg-brand-primary hover:bg-blue-800 text-white shadow-lg hover:shadow-xl transform hover:-translate-y-0.5' 
+                                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                    }`}
+                                >
+                                    {currentIndex === questions.length - 1 ? "Natijani ko'rish" : "Keyingi savol"} 
+                                    <IconArrowRight />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* SCREEN: RESULT */}
+                    {screen === 'result' && (
+                        <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-10 text-center border border-slate-100 transform transition-all">
+                            <div className={`mx-auto w-24 h-24 rounded-full flex items-center justify-center mb-6 shadow-inner ${score >= 7 ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
+                                <IconAward />
+                            </div>
+                            <h2 className="text-3xl font-extrabold text-brand-dark mb-2">Natija: {selectedTopic}</h2>
+                            <p className="text-lg text-slate-500 mb-8 font-medium">Buxgalteriya ko'nikmalaringiz baholandi</p>
+                            
+                            <div className="bg-slate-50 rounded-3xl p-8 mb-8 border border-slate-100">
+                                <div className="text-6xl font-black text-brand-primary mb-2">
+                                    {Math.round((score / questions.length) * 100)}%
+                                </div>
+                                <p className="text-slate-600 font-bold text-lg">
+                                    10 ta savoldan <span className={score >= 7 ? 'text-green-600' : 'text-red-500'}>{score} tasiga</span> to'g'ri javob!
+                                </p>
+                            </div>
+                            
+                            <button 
+                                onClick={resetApp}
+                                className="w-full flex items-center justify-center gap-3 bg-brand-gold hover:bg-yellow-500 text-brand-dark font-extrabold py-4 px-6 rounded-2xl transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                            >
+                                Bosh sahifaga qaytish
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
